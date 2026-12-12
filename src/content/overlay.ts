@@ -7,8 +7,10 @@ export type PillTone = 'live' | 'busy' | 'info' | 'warn' | 'error';
 export interface PillState {
   tone: PillTone;
   text: string;
-  /** Chi tiết phụ (ví dụ tốc độ). Đổi chi tiết không làm nhãn hiện lại. */
-  detail?: string;
+  /** Dòng phụ (cặp ngôn ngữ, tốc độ). Đổi dòng phụ không làm nhãn hiện lại. */
+  meta?: string;
+  /** 0..1: thanh tiến độ tải. */
+  progress?: number;
   action?: { label: string; onClick: () => void };
   /** Giữ nhãn hiện cho tới khi trạng thái đổi (dùng khi cần người dùng thao tác). */
   sticky?: boolean;
@@ -19,8 +21,9 @@ const HIDE_AFTER_MS = 3800;
 export class StatusPill {
   private host: HTMLElement;
   private pill: HTMLElement;
-  private dotLabel: HTMLElement;
-  private detail: HTMLElement;
+  private label: HTMLElement;
+  private meta: HTMLElement;
+  private bar: HTMLElement;
   private button: HTMLButtonElement;
   private handler: (() => void) | null = null;
   private key = '';
@@ -36,58 +39,63 @@ export class StatusPill {
       .layer { position: absolute; inset: 0; pointer-events: none; z-index: 2000; }
       .layer.fixed { position: fixed; z-index: 2147483647; }
       .pill {
-        position: absolute; left: 14px; bottom: 78px; display: flex; align-items: center; gap: 9px;
-        max-width: min(440px, calc(100% - 28px)); padding: 7px 13px 7px 11px; border-radius: 999px;
-        background: rgba(28, 27, 32, .84); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-        color: #f3f0e8; font: 500 13px/1.25 "Segoe UI", system-ui, sans-serif; letter-spacing: .005em;
-        box-shadow: 0 4px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(183,166,240,.28);
-        opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease;
-        pointer-events: none; user-select: none;
+        --tone: #a5b4fc;
+        position: absolute; left: 12px; bottom: 72px; display: flex; align-items: center; gap: 10px; overflow: hidden;
+        max-width: min(420px, calc(100% - 24px)); padding: 8px 14px 8px 8px; border-radius: 14px;
+        background: #12152a; border: 1px solid #2c3157; color: #fff; font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
+        box-shadow: 0 8px 24px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px);
+        transition: opacity .2s ease, transform .2s ease; user-select: none;
       }
       .pill.on { opacity: 1; transform: none; }
       .pill.has-action { pointer-events: auto; }
-      .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #b7a6f0; }
-      .pill[data-tone="live"] .dot { background: #8fe3b0; animation: pulse 1.5s ease-out infinite; }
-      .pill[data-tone="busy"] .dot { animation: blink 1s ease-in-out infinite; }
-      .pill[data-tone="warn"] .dot { background: #f2c57c; }
-      .pill[data-tone="error"] .dot { background: #f0a6a6; }
-      .brand { font-weight: 700; font-size: 11px; letter-spacing: .14em; color: #b7a6f0; }
-      .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .detail { color: #9a96a6; font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .detail:empty { display: none; }
-      button {
-        pointer-events: auto; cursor: pointer; font: inherit; font-weight: 600; color: #1c1b20;
-        background: #b7a6f0; border: 0; border-radius: 999px; padding: 4px 11px; margin-left: 2px;
-      }
+      .pill[data-tone="live"] { --tone: #34d399; }
+      .pill[data-tone="warn"] { --tone: #fbbf24; }
+      .pill[data-tone="error"] { --tone: #f87171; }
+      .icon { flex: none; width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 3px;
+        background: color-mix(in srgb, var(--tone) 18%, transparent); }
+      .icon i { width: 3px; height: 8px; border-radius: 2px; background: var(--tone); }
+      .icon i:nth-child(2) { height: 16px; }
+      .pill[data-tone="live"] .icon i, .pill[data-tone="busy"] .icon i { animation: bar .9s ease-in-out infinite alternate; }
+      .icon i:nth-child(2) { animation-delay: -.45s !important; }
+      .icon i:nth-child(3) { animation-delay: -.2s !important; }
+      .body { display: grid; min-width: 0; }
+      .label, .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .label { font-weight: 600; }
+      .meta { color: #aab1da; font-size: 11px; font-variant-numeric: tabular-nums; }
+      .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--tone); }
+      button { flex: none; pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: #12152a;
+        background: #fff; border: 0; border-radius: 9px; padding: 6px 12px; }
       button[hidden] { display: none; }
-      button:hover { background: #c9bcf6; }
-      button:focus-visible { outline: 2px solid #f3f0e8; outline-offset: 2px; }
-      @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(143,227,176,.55); } 100% { box-shadow: 0 0 0 8px rgba(143,227,176,0); } }
-      @keyframes blink { 50% { opacity: .35; } }
-      @media (prefers-reduced-motion: reduce) { .dot, .pill { animation: none !important; transition: none; } }
+      button:hover { background: #e7e9ff; }
+      button:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+      @keyframes bar { from { transform: scaleY(.45); } to { transform: scaleY(1.15); } }
+      @media (prefers-reduced-motion: reduce) { .icon i, .pill { animation: none !important; transition: none; } }
     `;
     const layer = document.createElement('div');
     layer.className = 'layer';
-    this.pill = document.createElement('div');
-    this.pill.className = 'pill';
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '') => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      return node;
+    };
+    this.pill = el('div', 'pill');
     this.pill.setAttribute('role', 'status');
-    const dot = document.createElement('span');
-    dot.className = 'dot';
-    const brand = document.createElement('span');
-    brand.className = 'brand';
-    brand.textContent = 'VYRON';
-    this.dotLabel = document.createElement('span');
-    this.dotLabel.className = 'label';
-    this.detail = document.createElement('span');
-    this.detail.className = 'detail';
-    this.button = document.createElement('button');
+    const icon = el('span', 'icon');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.append(el('i'), el('i'), el('i'));
+    const body = el('span', 'body');
+    this.label = el('span', 'label');
+    this.meta = el('span', 'meta');
+    body.append(this.label, this.meta);
+    this.bar = el('span', 'bar');
+    this.button = el('button');
     this.button.type = 'button';
     this.button.hidden = true;
     this.button.addEventListener('click', (e) => {
       e.stopPropagation();
       this.handler?.();
     });
-    this.pill.append(dot, brand, this.dotLabel, this.detail, this.button);
+    this.pill.append(icon, body, this.button, this.bar);
     layer.append(this.pill);
     root.append(style, layer);
   }
@@ -103,7 +111,8 @@ export class StatusPill {
 
   show(state: PillState): void {
     this.attach();
-    this.detail.textContent = state.detail ?? '';
+    this.meta.textContent = state.meta ?? 'VYRON';
+    this.bar.style.width = `${(state.progress ?? 0) * 100}%`;
     this.handler = state.action?.onClick ?? null;
     const hasAction = !!state.action;
     this.button.hidden = !hasAction;
@@ -114,7 +123,7 @@ export class StatusPill {
     if (key === this.key) return; // cùng trạng thái: không hiện lại sau khi đã tự mờ đi
     this.key = key;
     this.pill.dataset.tone = state.tone;
-    this.dotLabel.textContent = state.text;
+    this.label.textContent = state.text;
     this.pill.classList.add('on');
     this.clearTimer();
     if (!state.sticky) {

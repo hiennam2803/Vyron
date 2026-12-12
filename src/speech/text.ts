@@ -1,4 +1,4 @@
-import { normalizeNumbers } from './numbers.ts';
+import { processorFor, NO_SPACE } from './processors.ts';
 
 /**
  * Chuẩn hóa văn bản trước khi đưa cho giọng đọc. Trả về chuỗi rỗng nếu không có gì đáng đọc.
@@ -37,18 +37,19 @@ function applySentencePunctuation(text: string, shortWords: number): string {
   return parts
     .map((part) => {
       const words = part.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-      return words <= shortWords ? stripPunctuation(part) : part;
+      // Không tách được từ (Trung, Nhật, Thái...) thì giữ dấu câu.
+      return words <= shortWords && part.search(NO_SPACE) < 0 ? stripPunctuation(part) : part;
     })
     .join('');
 }
 
-export function toSpeakable(text: string, skipSoundLabels = true, shortWords = SHORT_SENTENCE_WORDS): string {
+export function toSpeakable(text: string, skipSoundLabels = true, shortWords = SHORT_SENTENCE_WORDS, lang = 'vi'): string {
   let t = text;
   if (skipSoundLabels) {
     t = t.replace(/\[[^\]]*\]/g, ' ').replace(/[♪♫]/g, ' ');
     if (/^\s*\([^()]*\)\s*$/.test(t)) t = '';
   }
-  t = applySentencePunctuation(normalizeNumbers(t), shortWords);
+  t = applySentencePunctuation(processorFor(lang).normalize(t), shortWords);
   t = t
     .replace(/(^|\s)>+(?=\s|$)/g, ' ')
     .replace(/["“”„«»()[\]{}]/g, ' ') // ngoặc, ngoặc kép: bỏ ký tự, giữ nội dung

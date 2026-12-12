@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toSpeakable } from '../src/speech/speakable.ts';
-import { pickVoice } from '../src/speech/voice.ts';
-import { SpeechEngine } from '../src/speech/speech-engine.ts';
-import type { EngineEvent, SpeechDeps, SynthLike, UtteranceLike } from '../src/speech/speech-engine.ts';
-import { VolumeDucker } from '../src/speech/ducking.ts';
-import type { MediaLike, Timers } from '../src/speech/ducking.ts';
-import { RELEASE_DELAY_MS, SpeechDriver } from '../src/speech/speech-driver.ts';
-import type { DriverSegment } from '../src/speech/speech-driver.ts';
-import { PaceModel, RATE_HARD, RATE_SOFT, countSpeechUnits, planRate } from '../src/speech/pacing.ts';
-import { DEFAULT_SETTINGS, sanitizeSettings } from '../src/shared/user-settings.ts';
-import type { UserSettings } from '../src/shared/user-settings.ts';
-import type { VoiceInfo } from '../src/shared/types.ts';
+import { toSpeakable } from '../src/speech/text.ts';
+import { pickVoice } from '../src/speech/engine.ts';
+import { SpeechEngine } from '../src/speech/engine.ts';
+import type { EngineEvent, SpeechDeps, SynthLike, UtteranceLike } from '../src/speech/engine.ts';
+import { VolumeDucker } from '../src/speech/engine.ts';
+import type { MediaLike, Timers } from '../src/speech/engine.ts';
+import { RELEASE_DELAY_MS, SpeechDriver } from '../src/speech/driver.ts';
+import type { DriverSegment } from '../src/speech/driver.ts';
+import { PaceModel, RATE_HARD, RATE_SOFT, countSpeechUnits, planRate } from '../src/speech/driver.ts';
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../src/shared.ts';
+import type { UserSettings } from '../src/shared.ts';
+import type { VoiceInfo } from '../src/shared.ts';
 
 // ---------- toSpeakable ----------
 test('toSpeakable: bỏ nhãn âm thanh, ký hiệu nhạc và >>', () => {
@@ -96,7 +96,7 @@ test('pickVoice: ưu tiên giọng chạy trên máy', () => {
   assert.equal(r.voice?.name, 'Microsoft An');
 });
 test('pickVoice: không có giọng tiếng Việt', () => {
-  assert.equal(pickVoice([v('Zira', 'en-US', true)], { preferredName: null, allowNetwork: false }).status, 'no-vietnamese-voice');
+  assert.equal(pickVoice([v('Zira', 'en-US', true)], { preferredName: null, allowNetwork: false }).status, 'no-voice');
 });
 test('pickVoice: chỉ có giọng qua mạng thì không dùng nếu chưa cho phép', () => {
   const voices = [v('Google VN', 'vi-VN', false)];
@@ -154,7 +154,7 @@ test('SpeechEngine: nạp giọng, chọn giọng tiếng Việt chạy trên m�
 test('SpeechEngine: không có giọng tiếng Việt -> speak trả false, không đọc gì', async () => {
   const { engine, synth } = makeEngine([v('Zira', 'en-US', true)]);
   await engine.init();
-  assert.equal(engine.snapshot().status, 'no-vietnamese-voice');
+  assert.equal(engine.snapshot().status, 'no-voice');
   assert.equal(engine.speak(req('a')), false);
   assert.equal(synth.spoken.length, 0);
 });
@@ -230,8 +230,8 @@ test('SpeechEngine: Chrome không bao giờ phát onend thì quá hạn vẫn co
   await engine.init();
   engine.speak(req('A'));
   synth.spoken[0]!.onstart?.();
-  advance(30000);
-  timers.find((t) => t.live && t.ms === 30000)!.fn();
+  advance(8000);
+  timers.find((t) => t.live && t.ms === 8000)!.fn();
   assert.equal(events.at(-1)?.kind, 'end');
   assert.equal(engine.busy, false);
 });

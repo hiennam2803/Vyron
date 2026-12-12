@@ -1,3 +1,7 @@
+import { langName } from '../languages.ts';
+import { normalizeText, makeCacheKey, toVyronError } from '../shared.ts';
+import type { TranscriptSegment, VyronError, TranslationPhase, TranslationSnapshot, TrAvailability } from '../shared.ts';
+
 /**
  * Bộ lập lịch dịch. Không phụ thuộc Chrome hay DOM: backend (Translator API) và cache được tiêm vào,
  * nên toàn bộ logic hàng đợi / cache / hủy có thể kiểm thử bằng backend giả.
@@ -8,15 +12,8 @@
  * - Mỗi nội dung nguồn duy nhất chỉ gọi bộ dịch một lần (cache bền + bộ nhớ trong phiên).
  * - Sau dispose() mọi kết quả đến muộn bị bỏ, không ghi đè trạng thái.
  */
-import type {
-  TranscriptSegment,
-  TranslationPhase,
-  TranslationSnapshot,
-  VyronError,
-} from '../shared/types.ts';
-import { makeCacheKey, normalizeText } from '../shared/cache-key.ts';
 
-export type BackendAvailability = 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported-api';
+export type BackendAvailability = TrAvailability;
 export type BatchItem = { ok: true; text: string } | { ok: false; message: string };
 
 export interface TranslationBackend {
@@ -49,16 +46,29 @@ const PENDING = 0;
 const DONE = 1;
 const FAILED = 2;
 
-function toVyronError(e: unknown): VyronError {
-  if (typeof e === 'object' && e !== null && 'code' in e && 'message' in e) {
-    const o = e as { code: unknown; message: unknown; hint?: unknown };
-    return {
-      code: o.code as VyronError['code'],
-      message: String(o.message),
-      hint: typeof o.hint === 'string' ? o.hint : undefined,
-    };
-  }
-  return { code: 'TRANSLATOR_FAILED', message: e instanceof Error ? e.message : String(e) };
+/**
+ * Điểm cắm thêm bộ dịch (ví dụ dịch vụ đám mây qua máy chủ giữ khóa API): dùng bộ đầu tiên hỗ trợ cặp ngôn ngữ.
+ * Khi thêm bộ thứ hai, cần đưa tên bộ dịch vào khóa cache.
+ */
+export function withFallback(backends: readonly TranslationBackend[]): TranslationBackend {
+  const chosen = new Map<string, TranslationBackend>();
+  const pick = (s: string, t: string) => chosen.get(`${s}>${t}`) ?? backends[0]!;
+  return {
+    async availability(s, t) {
+      let result: BackendAvailability = 'unsupported-api';
+      for (const b of backends) {
+        const a = await b.availability(s, t);
+        if (a !== 'unsupported-api' && a !== 'unavailable') {
+          chosen.set(`${s}>${t}`, b);
+          return a;
+        }
+        if (a === 'unavailable') result = a;
+      }
+      return result;
+    },
+    prepare: (s, t, p) => pick(s, t).prepare(s, t, p),
+    translateBatch: (s, t, texts) => pick(s, t).translateBatch(s, t, texts),
+  };
 }
 
 export class TranslationEngine {
@@ -123,15 +133,15 @@ export class TranslationEngine {
     if (avail === 'unsupported-api') {
       this.error = {
         code: 'TRANSLATOR_UNSUPPORTED',
-        message: 'Chrome này không có Translator API.',
-        hint: 'Cần Chrome trên máy tính (Windows/macOS/Linux) bản đủ mới. Kiểm tra chrome://version và cập nhật Chrome.',
+        message: 'Trình duyệt này không có Translator API.',
+        hint: 'Cần Chrome 138+ hoặc Edge 148+ trên máy tính. Nếu Edge vẫn thiếu, mở edge://flags, tìm "Translator API", bật rồi khởi động lại.',
       };
       this.setPhase('unsupported');
     } else if (avail === 'unavailable') {
       this.error = {
         code: 'TRANSLATOR_UNAVAILABLE',
-        message: `Chrome báo cặp ngôn ngữ ${this.source}→${this.target} không khả dụng trên máy này.`,
-        hint: 'Có thể do ngôn ngữ chưa được hỗ trợ hoặc máy không đủ điều kiện phần cứng/dung lượng ổ đĩa.',
+        message: `Chưa hỗ trợ dịch ${langName(this.source)} → ${langName(this.target)} trên trình duyệt này.`,
+        hint: 'Chọn ngôn ngữ khác trong popup. Cũng có thể do máy thiếu dung lượng ổ đĩa.',
       };
       this.setPhase('unsupported');
     } else if (avail === 'available') {
@@ -170,7 +180,7 @@ export class TranslationEngine {
       });
     } catch (e) {
       if (this.disposed) return;
-      const err = toVyronError(e);
+      const err = toVyronError(e, 'TRANSLATOR_FAILED');
       this.error = err;
       this.setPhase(err.code === 'TRANSLATOR_NEEDS_ACTIVATION' ? 'needs-download' : 'error');
       return;
@@ -289,7 +299,7 @@ export class TranslationEngine {
   }
 
   private fail(e: unknown): void {
-    this.error = toVyronError(e);
+    this.error = toVyronError(e, 'TRANSLATOR_FAILED');
     this.setPhase('error');
   }
 

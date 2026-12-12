@@ -1,21 +1,12 @@
+import { BRIDGE_REQ, BRIDGE_RES } from './shared.ts';
+import type { CaptionKind, CaptionTrack, ErrorCode, BridgeRequest, BridgeResponse, BridgeProgress, TrAvailability, TrAvailabilityResult, TrBatchResult, GetTracksResult, FetchTrackResult } from './shared.ts';
+
 /**
  * Chạy trong MAIN world của trang YouTube (khai báo "world": "MAIN" trong manifest).
  * Lý do: content script thường không đọc được đối tượng JS của trang (player, ytInitialPlayerResponse).
  * Chỉ làm 2 việc: (1) liệt kê caption tracks của video hiện tại, (2) tải nội dung một track.
  * Không parse, không xử lý nghiệp vụ - việc đó nằm ở content script.
  */
-import { BRIDGE_REQ, BRIDGE_RES } from '../shared/protocol.ts';
-import type {
-  BridgeProgress,
-  BridgeRequest,
-  BridgeResponse,
-  FetchTrackResult,
-  GetTracksResult,
-  TrAvailability,
-  TrAvailabilityResult,
-  TrBatchResult,
-} from '../shared/protocol.ts';
-import type { CaptionKind, CaptionTrack, ErrorCode } from '../shared/types.ts';
 
 class BridgeError extends Error {
   code: ErrorCode;
@@ -328,7 +319,7 @@ async function trAvailability(source: string, target: string): Promise<TrAvailab
 async function trPrepare(id: number, source: string, target: string): Promise<Record<string, never>> {
   if (translators.has(pairKey(source, target))) return {};
   const api = translatorApi();
-  if (!api) throw new BridgeError('TRANSLATOR_UNSUPPORTED', 'Chrome này không có Translator API.');
+  if (!api) throw new BridgeError('TRANSLATOR_UNSUPPORTED', 'Trình duyệt này không có Translator API.');
   try {
     const instance = await api.create({
       sourceLanguage: source,

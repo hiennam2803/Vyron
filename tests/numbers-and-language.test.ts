@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { integerToWords, normalizeNumbers } from '../src/speech/numbers.ts';
-import { splitByLanguage } from '../src/speech/lang-split.ts';
-import { respellEnglish } from '../src/speech/respell.ts';
-import { DEFAULT_SETTINGS, sanitizeSettings } from '../src/shared/user-settings.ts';
-import { toSpeakable } from '../src/speech/speakable.ts';
-import { SpeechEngine } from '../src/speech/speech-engine.ts';
-import type { SpeechDeps, UtteranceLike } from '../src/speech/speech-engine.ts';
+import { integerToWords, normalizeNumbers } from '../src/speech/lang-vi.ts';
+import { respellEnglish } from '../src/speech/lang-vi.ts';
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../src/shared.ts';
+import { toSpeakable } from '../src/speech/text.ts';
+import { SpeechEngine } from '../src/speech/engine.ts';
+import type { SpeechDeps, UtteranceLike } from '../src/speech/engine.ts';
 
 test('integerToWords: quy tắc đọc số tiếng Việt', () => {
   const c: Array<[string, string]> = [
@@ -41,63 +40,7 @@ test('normalizeNumbers: số điện thoại/mã đọc từng chữ số; số 
   assert.equal(normalizeNumbers('GPT-4'), 'GPT bốn');
 });
 
-test('splitByLanguage: từ tiếng Anh xen trong câu tiếng Việt dùng giọng Anh', () => {
-  assert.deepEqual(splitByLanguage('Chúng ta dùng electric logo này'), [
-    { text: 'Chúng ta dùng', lang: 'vi' },
-    { text: 'electric logo', lang: 'en' },
-    { text: 'này', lang: 'vi' },
-  ]);
-  assert.deepEqual(splitByLanguage('Anh ấy là CEO của Tesla'), [
-    { text: 'Anh ấy là', lang: 'vi' },
-    { text: 'C E O', lang: 'en' }, // viết tắt được đánh vần
-    { text: 'của', lang: 'vi' },
-    { text: 'Tesla', lang: 'en' },
-  ]);
-  assert.deepEqual(splitByLanguage('NASA và YouTube'), [
-    { text: 'NASA', lang: 'en' },
-    { text: 'và', lang: 'vi' },
-    { text: 'YouTube', lang: 'en' },
-  ]);
-});
-
-test('splitByLanguage: câu thuần Việt (kể cả từ không dấu hợp lệ) không bị tách', () => {
-  assert.deepEqual(splitByLanguage('Nó rất tin tưởng ban đầu'), [{ text: 'Nó rất tin tưởng ban đầu', lang: 'vi' }]);
-  assert.deepEqual(splitByLanguage('An to lớn'), [{ text: 'An to lớn', lang: 'vi' }]);
-  assert.deepEqual(splitByLanguage(''), []);
-});
-
-test('splitByLanguage: từ chức năng ngắn đi theo cụm tiếng Anh, từ Việt không dấu ở giữa vẫn là tiếng Việt', () => {
-  assert.deepEqual(splitByLanguage('Hãy làm in the box ngay'), [
-    { text: 'Hãy làm', lang: 'vi' },
-    { text: 'in the box', lang: 'en' },
-    { text: 'ngay', lang: 'vi' },
-  ]);
-  assert.deepEqual(splitByLanguage('electric cho tesla'), [
-    { text: 'electric', lang: 'en' },
-    { text: 'cho', lang: 'vi' },
-    { text: 'tesla', lang: 'en' },
-  ]);
-});
-
-test('splitByLanguage: cụm chỉ gồm từ mượn quen thuộc giữ giọng Việt để khỏi đổi giọng', () => {
-  assert.deepEqual(splitByLanguage('Xem video này'), [{ text: 'Xem video này', lang: 'vi' }]);
-  assert.deepEqual(splitByLanguage('Xem electric video này'), [
-    { text: 'Xem', lang: 'vi' },
-    { text: 'electric video', lang: 'en' },
-    { text: 'này', lang: 'vi' },
-  ]);
-});
-
-test('toSpeakable + splitByLanguage: số xen tiếng Anh', () => {
-  assert.deepEqual(splitByLanguage(toSpeakable('Tôi dùng iPhone 15 Pro')), [
-    { text: 'Tôi dùng', lang: 'vi' },
-    { text: 'iPhone', lang: 'en' },
-    { text: 'mười lăm', lang: 'vi' },
-    { text: 'Pro', lang: 'en' },
-  ]);
-});
-
-// ---------- SpeechEngine với giọng Anh ----------
+// ---------- SpeechEngine ----------
 type V = { name: string; lang: string; localService: boolean };
 function makeEngine(voices: V[]) {
   const spoken: Array<{ text: string; voice: string; lang: string }> = [];
@@ -121,40 +64,30 @@ function makeEngine(voices: V[]) {
 const VI: V = { name: 'Viet', lang: 'vi-VN', localService: true };
 const EN: V = { name: 'English', lang: 'en-US', localService: true };
 
-test('SpeechEngine: có giọng Anh -> tách câu thành nhiều đoạn, mỗi đoạn đúng giọng; end chỉ báo sau đoạn cuối', async () => {
+test('SpeechEngine: máy có giọng Anh vẫn đọc cả câu bằng MỘT giọng Việt, từ Anh được phiên âm', async () => {
   const { engine, spoken, queue } = makeEngine([VI, EN]);
   await engine.init();
   engine.configure({ preferredName: null, allowNetwork: false });
   const events: string[] = [];
   engine.setListener((e) => events.push(e.kind));
   assert.equal(engine.speak({ id: 'a', text: 'Chúng ta dùng electric logo này', rate: 1 }), true);
-  assert.deepEqual(spoken.map((s) => [s.text, s.voice]), [
-    ['Chúng ta dùng', 'Viet'], ['electric logo', 'English'], ['này', 'Viet'],
-  ]);
+  assert.deepEqual(spoken.map((s) => [s.text, s.voice, s.lang]), [['Chúng ta dùng i léc trích lô gô này', 'Viet', 'vi-VN']]);
+  assert.equal('englishVoice' in engine.snapshot(), false);
   queue[0]!.onstart?.();
-  queue[0]!.onend?.(); // đoạn giữa chừng kết thúc: chưa được báo end
-  queue[1]!.onend?.();
-  assert.deepEqual(events, ['start']);
-  queue[2]!.onend?.();
+  queue[0]!.onend?.();
   assert.deepEqual(events, ['start', 'end']);
 });
 
-test('SpeechEngine: không có giọng Anh hoặc tắt tùy chọn -> đọc cả câu bằng giọng Việt như cũ', async () => {
-  const a = makeEngine([VI]);
-  await a.engine.init();
-  a.engine.configure({ preferredName: null, allowNetwork: false });
-  a.engine.speak({ id: 'a', text: 'Dùng electric logo', rate: 1 });
-  assert.equal(a.spoken.length, 1);
-
-  const b = makeEngine([VI, EN]);
-  await b.engine.init();
-  b.engine.configure({ preferredName: null, allowNetwork: false, englishEnabled: false });
-  b.engine.speak({ id: 'a', text: 'Dùng electric logo', rate: 1 });
-  assert.equal(b.spoken.length, 1);
-  assert.equal(b.engine.snapshot().englishVoice, null);
+test('SpeechEngine: máy chỉ có giọng Việt -> vẫn đọc bình thường', async () => {
+  const { engine, spoken } = makeEngine([VI]);
+  await engine.init();
+  engine.configure({ preferredName: null, allowNetwork: false });
+  engine.speak({ id: 'a', text: 'Dùng electric logo', rate: 1 });
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0]!.voice, 'Viet');
 });
 
-test('SpeechEngine: lỗi ở một đoạn -> báo abort một lần', async () => {
+test('SpeechEngine: lỗi khi đọc -> báo abort một lần', async () => {
   const { engine, queue } = makeEngine([VI, EN]);
   await engine.init();
   engine.configure({ preferredName: null, allowNetwork: false });
@@ -176,23 +109,15 @@ test('respellEnglish: thay từ thông dụng, giữ nguyên từ khác, phân b
   assert.equal(respellEnglish('linkedinx'), 'linkedinx'); // chỉ thay nguyên từ
 });
 
-test('SpeechEngine: bật phiên âm -> từ thông dụng đọc liền bằng giọng Việt, từ lạ vẫn dùng giọng Anh', async () => {
+test('SpeechEngine: từ Anh thông dụng được phiên âm, từ lạ giữ nguyên, tất cả đọc bằng giọng Việt', async () => {
   const { engine, spoken } = makeEngine([VI, EN]);
   await engine.init();
-  engine.configure({ preferredName: null, allowNetwork: false, respellEnabled: true });
+  engine.configure({ preferredName: null, allowNetwork: false });
   engine.speak({ id: 'a', text: 'Chúng ta dùng electric logo với quasar', rate: 1 });
-  assert.deepEqual(spoken.map((s) => [s.text, s.voice]), [
-    ['Chúng ta dùng i léc trích lô gô với', 'Viet'], ['quasar', 'English'],
-  ]);
-  // không có giọng Anh: vẫn phiên âm để giọng Việt đọc đúng hơn
-  const b = makeEngine([VI]);
-  await b.engine.init();
-  b.engine.configure({ preferredName: null, allowNetwork: false, respellEnabled: true });
-  b.engine.speak({ id: 'a', text: 'Dùng electric logo', rate: 1 });
-  assert.deepEqual(b.spoken.map((s) => s.text), ['Dùng i léc trích lô gô']);
+  assert.deepEqual(spoken.map((s) => [s.text, s.voice]), [['Chúng ta dùng i léc trích lô gô với quasar', 'Viet']]);
 });
 
-test('sanitizeSettings: shortSentenceWords kẹp 0-12 và làm tròn; maxRate kẹp 1.1-1.7 bước 0.1; readEnglish mặc định bật', () => {
+test('sanitizeSettings: shortSentenceWords kẹp 0-12 và làm tròn; maxRate kẹp 1.1-1.7 bước 0.1', () => {
   assert.equal(sanitizeSettings({}).shortSentenceWords, DEFAULT_SETTINGS.shortSentenceWords);
   assert.equal(sanitizeSettings({ shortSentenceWords: 99 }).shortSentenceWords, 12);
   assert.equal(sanitizeSettings({ shortSentenceWords: -3 }).shortSentenceWords, 0);
@@ -202,8 +127,7 @@ test('sanitizeSettings: shortSentenceWords kẹp 0-12 và làm tròn; maxRate k�
   assert.equal(sanitizeSettings({ maxRate: 5 }).maxRate, 1.7);
   assert.equal(sanitizeSettings({ maxRate: 0.5 }).maxRate, 1.1);
   assert.equal(sanitizeSettings({ maxRate: 1.34 }).maxRate, 1.3);
-  assert.equal(sanitizeSettings({}).readEnglish, true);
-  assert.equal(sanitizeSettings({ readEnglish: false }).readEnglish, false);
+  assert.equal('readEnglish' in sanitizeSettings({ readEnglish: false }), false); // tùy chọn cũ bị bỏ, không còn lưu
 });
 
 test('sanitizeSettings: giọng qua mạng bật sẵn; cài đặt cũ (chưa có phiên bản) được chuyển sang bật, sau đó tôn trọng lựa chọn', () => {

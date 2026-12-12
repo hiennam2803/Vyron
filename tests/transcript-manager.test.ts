@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findSegmentIndex, parseJson3, pickDefaultTrackIndex } from '../src/content/transcript-manager.ts';
-import { getVideoIdFromUrl } from '../src/shared/youtube-url.ts';
-import type { TranscriptSegment } from '../src/shared/types.ts';
+import { findSegmentIndex, parseJson3, pickDefaultTrackIndex } from '../src/core/transcript.ts';
+import { getVideoIdFromUrl } from '../src/shared.ts';
+import type { TranscriptSegment } from '../src/shared.ts';
 
 const seg = (start: number, end: number, text = 't'): TranscriptSegment => ({
   id: `s${start}`, startTime: start, endTime: end, rawEndTime: end, originalText: text, sourceLanguage: 'en',

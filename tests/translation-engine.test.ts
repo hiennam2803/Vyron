@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TranslationEngine } from '../src/translation/translation-engine.ts';
-import type { BackendAvailability, BatchItem, TranslationBackend, TranslationCache } from '../src/translation/translation-engine.ts';
-import { findAnchorIndex } from '../src/content/transcript-manager.ts';
-import { makeCacheKey } from '../src/shared/cache-key.ts';
-import type { TranscriptSegment } from '../src/shared/types.ts';
+import { TranslationEngine } from '../src/core/translation.ts';
+import type { BackendAvailability, BatchItem, TranslationBackend, TranslationCache } from '../src/core/translation.ts';
+import { findAnchorIndex } from '../src/core/transcript.ts';
+import { makeCacheKey } from '../src/shared.ts';
+import type { TranscriptSegment } from '../src/shared.ts';
 
 const MODEL = 'm1';
 const segs = (texts: string[]): TranscriptSegment[] =>

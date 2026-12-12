@@ -1,50 +1,17 @@
-import type {
-  CaptionTrack,
-  ErrorCode,
-  PlaybackSnapshot,
-  SpeechSnapshot,
-  StateSnapshot,
-  Status,
-  TranslationSnapshot,
-  TranscriptSegment,
-  TranscriptStats,
-  VyronError,
-} from '../shared/types.ts';
-import type { FetchTrackResult, GetTracksResult, PopupRequest } from '../shared/protocol.ts';
-import { getVideoIdFromUrl } from '../shared/youtube-url.ts';
-import { NAVIGATION_EVENTS, findVideoElement, isAdShowing } from './youtube-adapter.ts';
-import { PlaybackMonitor } from './playback-monitor.ts';
-import type { MonitorEventName } from './playback-monitor.ts';
-import { bridgeCall } from './bridge-client.ts';
-import { findAnchorIndex, findSegmentIndex, parseJson3, pickDefaultTrackIndex } from './transcript-manager.ts';
-import { mergeIntoSentences } from './sentence-merger.ts';
-import { TranslationEngine } from '../translation/translation-engine.ts';
-import { chromeTranslatorBackend } from './translator-backend.ts';
-import { extensionCache } from './cache-client.ts';
-import { BATCH_SIZE, LOOKAHEAD_SEGMENTS, TARGET_LANGUAGE, TRANSLATION_MODEL_ID } from '../shared/settings.ts';
-import { DebugHud } from './debug-hud.ts';
-import { StatusPill } from './status-pill.ts';
-import { SpeechEngine } from '../speech/speech-engine.ts';
-import type { SynthLike, UtteranceLike } from '../speech/speech-engine.ts';
-import { VolumeDucker } from '../speech/ducking.ts';
-import { SpeechDriver } from '../speech/speech-driver.ts';
-import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, sanitizeSettings } from '../shared/user-settings.ts';
-import type { UserSettings } from '../shared/user-settings.ts';
+import { AUTO, toLangCode, langName, titleCase } from '../languages.ts';
+import { TRANSLATION_MODEL_ID, LOOKAHEAD_SEGMENTS, BATCH_SIZE, SETTINGS_KEY, DEFAULT_SETTINGS, sanitizeSettings, loadSettings, getVideoIdFromUrl, toVyronError } from '../shared.ts';
+import type { CaptionTrack, TranscriptSegment, TranscriptStats, VyronError, Status, PlaybackSnapshot, StateSnapshot, TranslationSnapshot, GetTracksResult, FetchTrackResult, PopupRequest, UserSettings } from '../shared.ts';
+import { findVideoElement, isAdShowing, NAVIGATION_EVENTS, bridgeCall, extensionCache, translationBackend, PlaybackMonitor } from './page.ts';
+import type { MonitorEventName } from './page.ts';
+import { StatusPill } from './overlay.ts';
+import { parseJson3, findSegmentIndex, pickDefaultTrackIndex, findAnchorIndex, mergeIntoSentences } from '../core/transcript.ts';
+import { TranslationEngine } from '../core/translation.ts';
+import { SpeechDriver } from '../speech/driver.ts';
+import { SpeechEngine, VolumeDucker } from '../speech/engine.ts';
+import type { UtteranceLike, SynthLike } from '../speech/engine.ts';
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const fmt = (t: number) => `${t.toFixed(2)}s`;
-
-function toVyronError(e: unknown): VyronError {
-  if (typeof e === 'object' && e !== null && 'code' in e && 'message' in e) {
-    const o = e as { code: unknown; message: unknown; hint?: unknown };
-    return {
-      code: o.code as ErrorCode,
-      message: String(o.message),
-      hint: typeof o.hint === 'string' ? o.hint : undefined,
-    };
-  }
-  return { code: 'UNKNOWN', message: e instanceof Error ? e.message : String(e) };
-}
 
 class VyronController {
   /** Tăng mỗi khi đổi video / chọn track / tải lại. Mọi tác vụ bất đồng bộ phải so khớp trước khi ghi kết quả. */
@@ -65,7 +32,6 @@ class VyronController {
   private currentSegmentIndex = -1;
   private playback: PlaybackSnapshot | null = null;
   private log: string[] = [];
-  private hud = new DebugHud();
   private pill = new StatusPill();
   private engine: TranslationEngine | null = null;
   private translationVersion = 0;
@@ -90,7 +56,8 @@ class VyronController {
   private driver = new SpeechDriver({
     speech: this.speech,
     getDucker: () => this.ducker,
-    getSegments: () => this.segments,
+    // Cùng ngôn ngữ thì không có gì để dịch hay đọc.
+    getSegments: () => (this.engine?.snapshot().phase === 'not-needed' ? [] : this.segments),
     getTranslation: (i) => this.engine?.getTranslation(i) ?? null,
     getSettings: () => this.settings,
   });
@@ -120,26 +87,42 @@ class VyronController {
     }
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes[SETTINGS_KEY]) return;
+      const prev = this.settings;
       this.settings = sanitizeSettings(changes[SETTINGS_KEY].newValue);
       this.applySettings();
+      this.onLanguageChange(prev);
     });
     this.applySettings();
+    this.onLanguageChange(DEFAULT_SETTINGS);
     await this.speech.init();
   }
 
   private applySettings(): void {
-    this.speech.configure({
-      preferredName: this.settings.voiceName, allowNetwork: this.settings.allowNetworkVoice,
-      englishEnabled: this.settings.readEnglish, respellEnabled: !this.settings.readEnglish,
-    });
+    this.speech.configure({ preferredName: this.settings.voiceName, allowNetwork: this.settings.allowNetworkVoice, readRules: this.settings.readRules, lang: this.settings.targetLang });
     this.driver.onSettingsChanged();
-    this.hud.setVisible(this.settings.debugHud);
-    this.renderHud();
+    this.renderPill();
+  }
+
+  private onLanguageChange(prev: UserSettings): void {
+    if (prev.sourceLang !== this.settings.sourceLang) {
+      if (this.videoId) this.reload();
+    } else if (prev.targetLang !== this.settings.targetLang && this.status === 'ready') {
+      // Giữ phụ đề, chỉ bỏ bản dịch cũ và dịch lại.
+      this.setSegments(this.segments, this.stats);
+      const track = this.tracks[this.selectedTrackIndex];
+      if (track) this.startTranslation(this.generation, track.languageCode);
+    }
+  }
+
+  private reload(): void {
+    this.generation++;
+    this.resetData();
+    void this.loadTracks(this.generation);
   }
 
   private onSpeechChange(): void {
     this.driver.onSpeakingChanged(this.speech.speaking);
-    this.renderHud();
+    this.renderPill();
   }
 
   /** Sau khi extension được tải lại/cập nhật, content script cũ mất kết nối và không dùng được chrome.* nữa. */
@@ -155,7 +138,6 @@ class VyronController {
     this.ducker?.dispose(); // trả lại âm lượng gốc
     this.ducker = null;
     this.pill.show({ tone: 'warn', text: 'VYRON vừa được cập nhật. Bấm F5 để tiếp tục.', sticky: true });
-    this.hud.setText('VYRON: extension vừa được tải lại hoặc cập nhật.\nBấm F5 để tải lại trang và tiếp tục.');
   }
 
   private sync(): void {
@@ -168,7 +150,7 @@ class VyronController {
     if (id !== this.videoId) this.switchVideo(id);
     const el = id ? findVideoElement() : null;
     if (el !== this.video) this.bindVideo(el);
-    this.renderHud();
+    this.renderPill();
   }
 
   private switchVideo(id: string | null): void {
@@ -265,7 +247,7 @@ class VyronController {
       this.currentSegmentIndex = idx;
       this.note(idx >= 0 ? `đoạn #${idx} bắt đầu hiệu lực` : 'ngoài mọi đoạn phụ đề');
     }
-    this.renderHud();
+    this.renderPill();
   }
 
   // ---------- Lấy phụ đề ----------
@@ -278,7 +260,7 @@ class VyronController {
       const { tracks } = await this.getTracksWithRetry(videoId, gen);
       if (gen !== this.generation) return;
       this.tracks = tracks;
-      this.selectedTrackIndex = pickDefaultTrackIndex(tracks, 'en');
+      this.selectedTrackIndex = pickDefaultTrackIndex(tracks, this.settings.sourceLang === AUTO ? AUTO : this.settings.sourceLang.split('-')[0]);
       this.note(`tìm thấy ${tracks.length} track phụ đề`);
       await this.loadSelectedTrack(gen);
     } catch (e) {
@@ -365,13 +347,14 @@ class VyronController {
 
   // ---------- Dịch ----------
   private startTranslation(gen: number, languageCode: string): void {
-    const source = languageCode.toLowerCase().split('-')[0] || 'en';
+    const source = toLangCode(languageCode);
+    const target = this.settings.targetLang;
     const engine: TranslationEngine = new TranslationEngine({
-      backend: chromeTranslatorBackend,
+      backend: translationBackend,
       cache: extensionCache,
       segments: this.segments,
       sourceLanguage: source,
-      targetLanguage: TARGET_LANGUAGE,
+      targetLanguage: target,
       modelId: TRANSLATION_MODEL_ID,
       lookahead: LOOKAHEAD_SEGMENTS,
       batchSize: BATCH_SIZE,
@@ -379,13 +362,13 @@ class VyronController {
         if (gen !== this.generation || this.engine !== engine) return;
         this.translationVersion++;
         this.driver.onTranslationsChanged();
-        this.renderHud();
+        this.renderPill();
       },
     });
     this.engine = engine;
     this.lastAnchor = this.playback && !this.playback.adShowing ? findAnchorIndex(this.segments, this.playback.currentTime) : 0;
     engine.setPlayhead(this.lastAnchor);
-    this.note(`bộ dịch ${source}→${TARGET_LANGUAGE}: kiểm tra Translator API`);
+    this.note(`bộ dịch ${source}→${target}: kiểm tra Translator API`);
     void engine.init().then(() => {
       if (this.engine === engine) this.note(`bộ dịch: ${engine.snapshot().phase}`);
     });
@@ -402,7 +385,7 @@ class VyronController {
         failedCount: 0,
         backendCalls: 0,
         sourceLanguage: '',
-        targetLanguage: TARGET_LANGUAGE,
+        targetLanguage: this.settings.targetLang,
       }
     );
   }
@@ -424,9 +407,7 @@ class VyronController {
         void this.engine?.retry();
         return { ok: true };
       case 'RELOAD':
-        this.generation++;
-        this.resetData();
-        void this.loadTracks(this.generation);
+        this.reload();
         return { ok: true };
     }
   }
@@ -447,95 +428,73 @@ class VyronController {
       translation: this.translationSnapshot(),
       translationVersion: this.translationVersion,
       speech: { ...this.speech.snapshot(), sync: this.driver.snapshot() },
+      current: this.currentSegment(),
+      log: this.log.slice(-20),
     };
   }
 
-  // ---------- HUD ----------
+  private currentSegment(): StateSnapshot['current'] {
+    const i = this.currentSegmentIndex;
+    const seg = this.segments[i];
+    return seg ? { original: seg.originalText, translation: this.engine?.getTranslation(i) ?? null } : null;
+  }
+
+  // ---------- Nhật ký và nhãn trên player ----------
   private note(msg: string): void {
     const t = new Date().toLocaleTimeString('vi-VN', { hour12: false });
     this.log.push(`${t} ${msg}`);
     if (this.log.length > 60) this.log.splice(0, this.log.length - 60);
   }
 
-  private renderHud(): void {
-    if (this.orphaned) return;
-    this.renderPill();
-    if (this.settings.debugHud) this.renderDebug();
-  }
-
   /** Nhãn nhỏ trên khung video: chỉ nói điều người dùng cần biết. */
   private renderPill(): void {
+    if (this.orphaned) return;
     const tr = this.translationSnapshot();
     const sp = this.speech.snapshot();
     if (!this.videoId) return this.pill.clear();
     if (this.status === 'error') {
       const msg = this.error?.code === 'NO_CAPTION_TRACKS' ? 'Video này không có phụ đề' : 'Không lấy được phụ đề';
-      return this.pill.show({ tone: 'error', text: msg });
+      return this.pill.show({ tone: 'error', text: msg, meta: 'Mở VYRON để thử lại' });
     }
     if (this.status === 'loading') return this.pill.show({ tone: 'busy', text: 'Đang lấy phụ đề…' });
     if (this.status !== 'ready') return this.pill.clear();
 
+    const target = langName(tr.targetLanguage);
+    const meta = `${titleCase(langName(tr.sourceLanguage || this.settings.sourceLang))} → ${target}`;
     switch (tr.phase) {
       case 'needs-download':
         return this.pill.show({
           tone: 'warn',
-          text: 'Cần tải gói dịch tiếng Việt (một lần)',
+          text: 'Cần tải gói ngôn ngữ (một lần)',
+          meta,
           sticky: true,
           action: { label: 'Tải về', onClick: () => void this.engine?.requestDownload() },
         });
       case 'downloading':
-        return this.pill.show({ tone: 'busy', text: 'Đang tải gói tiếng Việt', detail: `${(tr.progress * 100).toFixed(0)}%`, sticky: true });
+        return this.pill.show({ tone: 'busy', text: `Đang tải gói ngôn ngữ ${(tr.progress * 100).toFixed(0)}%`, meta, progress: tr.progress, sticky: true });
       case 'checking':
       case 'preparing':
-        return this.pill.show({ tone: 'busy', text: 'Đang chuẩn bị bộ dịch…' });
+        return this.pill.show({ tone: 'busy', text: 'Đang chuẩn bị bộ dịch…', meta });
       case 'unsupported':
       case 'error':
-        return this.pill.show({ tone: 'error', text: 'Dịch không dùng được', detail: tr.error?.code ?? '' });
+        return this.pill.show({ tone: 'error', text: tr.phase === 'error' ? 'Dịch bị lỗi' : 'Không dịch được', meta: `${meta}. Xem trong popup` });
+      case 'not-needed':
+        return this.pill.show({ tone: 'info', text: `Phụ đề đã là ${target}`, meta: 'Không cần dịch' });
       default:
         break;
     }
     if (!this.settings.speechEnabled) return this.pill.clear();
-    if (sp.status === 'no-vietnamese-voice') return this.pill.show({ tone: 'warn', text: 'Máy chưa có giọng tiếng Việt' });
-    if (sp.status === 'only-network-voice') return this.pill.show({ tone: 'warn', text: 'Chỉ có giọng qua mạng, xem trong popup' });
-    if (sp.needsActivation) return this.pill.show({ tone: 'warn', text: 'Bấm vào video một lần để bật giọng đọc' });
+    if (sp.status === 'no-voice') return this.pill.show({ tone: 'warn', text: `Máy chưa có giọng ${target}`, meta });
+    if (sp.status === 'only-network-voice') return this.pill.show({ tone: 'warn', text: 'Chỉ có giọng qua mạng', meta: 'Cho phép trong popup' });
+    if (sp.needsActivation) return this.pill.show({ tone: 'warn', text: 'Bấm vào video để bật giọng đọc', meta });
     if (sp.status !== 'ok') return this.pill.clear();
     const sync = this.driver.snapshot();
-    const detail = `${sync.rate.toFixed(2).replace(/0$/, '')}x`;
+    const rate = `${sync.rate.toFixed(2).replace(/0$/, '')}x`;
     this.pill.show(
       sync.mode === 'catchup'
-        ? { tone: 'busy', text: 'Đang tăng tốc để bắt kịp video', detail }
-        : { tone: 'live', text: 'Đang đọc bản dịch', detail },
+        ? { tone: 'busy', text: 'Đang bắt kịp video', meta: `${meta}, ${rate}` }
+        : { tone: 'live', text: 'Đang đọc bản dịch', meta: `${meta}, ${rate}` },
     );
-  }
-
-  private renderDebug(): void {
-    const p = this.playback;
-    const tr = this.translationSnapshot();
-    const sp = this.speech.snapshot();
-    const sync = this.driver.snapshot();
-    const seg = this.currentSegmentIndex >= 0 ? this.segments[this.currentSegmentIndex] : undefined;
-    const track = this.tracks[this.selectedTrackIndex];
-    const lines: string[] = [
-      `trạng thái: ${this.status}${this.error ? ` (${this.error.code})` : ''}   video: ${this.videoId ?? '-'}`,
-      `track: ${track ? `${track.languageCode}/${track.kind}` : '-'}  qua: ${this.fetchMethod ?? '-'}  đoạn: ${this.stats?.count ?? 0}`,
-      `giọng: ${sp.selectedVoice?.name ?? '-'} (${sp.status})${sp.speaking ? '  ĐANG ĐỌC' : ''}${sp.lastError ? `  lỗi: ${sp.lastError}` : ''}`,
-      `đồng bộ: ${sync.mode}  rate ${sync.rate}x  trễ ${sync.lagSeconds}s  bỏ ${sync.skipped}  giọng đo được ${sync.unitsPerSecond} từ/s`,
-      `dịch: ${tr.phase}${tr.phase === 'downloading' ? ` ${(tr.progress * 100).toFixed(0)}%` : ''}  ${tr.translatedCount}/${tr.total}${
-        tr.failedCount ? ` lỗi ${tr.failedCount}` : ''
-      }  gọi model ${tr.backendCalls}`,
-      ...(tr.error && tr.phase !== 'ready' ? [`  ${tr.error.code}: ${tr.error.message}`] : []),
-      p
-        ? `t=${fmt(p.currentTime)}  ${p.paused ? 'PAUSED' : 'PLAYING'}  x${p.playbackRate}  seeking=${p.seeking}  ad=${p.adShowing}`
-        : 't=-',
-      seg
-        ? `#${this.currentSegmentIndex} [${fmt(seg.startTime)}–${fmt(seg.endTime)}] ${seg.originalText}\n→ ${
-            this.engine?.getTranslation(this.currentSegmentIndex) ?? '(chưa dịch)'
-          }`
-        : `đoạn hiện tại: ${p?.adShowing ? '(đang quảng cáo)' : '(không có)'}`,
-      '--- sự kiện gần đây ---',
-      ...this.log.slice(-8),
-    ];
-    this.hud.setText(lines.join('\n'));
   }
 }
 

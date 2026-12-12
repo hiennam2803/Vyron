@@ -9,10 +9,10 @@ const dist = resolve(root, 'dist');
 const watch = process.argv.includes('--watch');
 
 const entries = {
-  'page-bridge': 'src/page/page-bridge.ts', // chạy trong MAIN world của trang
-  content: 'src/content/index.ts', // isolated world
+  'page-bridge': 'src/page-bridge.ts', // chạy trong MAIN world của trang
+  content: 'src/content/main.ts', // isolated world
   popup: 'src/popup/popup.ts',
-  'service-worker': 'src/background/service-worker.ts', // cache bản dịch (IndexedDB)
+  'service-worker': 'src/background.ts', // cache bản dịch (IndexedDB)
 };
 
 await rm(dist, { recursive: true, force: true });

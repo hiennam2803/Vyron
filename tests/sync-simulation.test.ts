@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SpeechDriver } from '../src/speech/speech-driver.ts';
-import type { DriverSegment } from '../src/speech/speech-driver.ts';
-import { countSpeechUnits } from '../src/speech/pacing.ts';
+import { RATE_HARD, SpeechDriver } from '../src/speech/driver.ts';
+import type { DriverSegment } from '../src/speech/driver.ts';
+import { countSpeechUnits } from '../src/speech/driver.ts';
 
 /**
  * Mô phỏng một video + giọng đọc giả có tốc độ và độ trễ khởi động thật, để kiểm tra HÀNH VI TỔNG THỂ của bộ đồng bộ
@@ -118,7 +118,7 @@ for (const [name, over] of CASES) {
     // Không bao giờ ngắt câu đang đọc trong lúc phát liên tục
     assert.equal(r.speech.cancels, 0, 'không được cancel giữa chừng khi phát liên tục');
     // Tốc độ không vượt trần
-    assert.ok(r.speech.maxRate <= 1.9 + 1e-9, `rate cao nhất ${r.speech.maxRate}`);
+    assert.ok(r.speech.maxRate <= RATE_HARD + 1e-9, `rate cao nhất ${r.speech.maxRate}`);
     // Phần lớn đoạn được đọc (case cực đoan cho phép bỏ nhiều hơn)
     const limit = name.includes('cực đoan') ? 0.5 : name.includes('chậm') ? 0.35 : 0.2;
     assert.ok(skipRatio <= limit, `bỏ ${(skipRatio * 100).toFixed(0)}% đoạn (${r.snap.skipped}/${r.total})`);

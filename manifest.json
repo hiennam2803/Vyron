@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VYRON",
-  "version": "0.6.5",
-  "description": "Every video. Your language. Dịch và đọc phụ đề video YouTube.",
+  "version": "0.7.0",
+  "description": "Every video. Your language. Dịch và đọc phụ đề video YouTube bằng ngôn ngữ bạn chọn.",
   "minimum_chrome_version": "111",
   "action": {
     "default_title": "VYRON",

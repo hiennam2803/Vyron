@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endsDangling, endsSentence, mergeIntoSentences } from '../src/content/sentence-merger.ts';
-import type { TranscriptSegment } from '../src/shared/types.ts';
+import { endsDangling, endsSentence, mergeIntoSentences } from '../src/core/transcript.ts';
+import type { TranscriptSegment } from '../src/shared.ts';
 
 const seg = (i: number, start: number, end: number, text: string): TranscriptSegment => ({
   id: `s${i}`, startTime: start, endTime: end, rawEndTime: end, originalText: text, sourceLanguage: 'en',
