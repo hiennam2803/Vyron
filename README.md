@@ -54,3 +54,6 @@ Tôi đã kiểm thử đầy đủ trước khi phát hành, kết quả đạt
 - Lấy phụ đề dựa trên API không chính thức của YouTube, nên có thể ngừng hoạt động khi YouTube thay đổi. Khi đó tôi sẽ cập nhật.
 - Translator API có thể chưa có hoặc cần bật cờ trên một số bản Edge.
 - Thanh âm thanh trong popup là hiệu ứng mô phỏng, không phản ánh sóng âm thật (Web Speech API không cho lấy).
+## Bản quyền
+
+© 2026 hiennam2803. Bảo lưu mọi quyền.
