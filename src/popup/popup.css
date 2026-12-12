@@ -33,7 +33,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); }
-body { width: 440px; padding: 12px; color: var(--text); font: 12px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+body { width: 420px; padding: 12px; color: var(--text); font: 12px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
 p { margin: 0; }
 [hidden] { display: none !important; }
 .app { display: grid; gap: 8px; }
@@ -68,7 +68,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .1em; line-he
 .eq { display: flex; align-items: center; justify-content: center; gap: 3px; height: 56px; }
 .eq i { display: block; flex: 1 1 0; max-width: 6px; height: 100%; border-radius: 3px; background: var(--tone); opacity: .92; transform: scaleY(.06); will-change: transform; }
 
-.hero-text { text-align: center; min-width: 0; }
+.hero-text { text-align: center; min-width: 0; max-height: 74px; overflow-y: auto; scrollbar-width: thin; }
 .status-title { font-size: 13px; font-weight: 700; }
 .status-sub { color: #c7cdf5; font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }
 .status-sub:empty { display: none; }
@@ -96,7 +96,7 @@ h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .1em; line-he
 .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 10px; line-height: 16px; text-align: center; }
 
-.panel { padding: 4px 14px; height: 300px; overflow-y: auto; scrollbar-width: thin; }
+.panel { padding: 4px 14px; height: 260px; overflow-y: auto; scrollbar-width: thin; }
 #panel-dict, #panel-adv, #panel-diag { padding: 12px 14px; }
 .lead { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
 
@@ -171,7 +171,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .spacer { flex: 1; }
 .count { color: var(--muted); font-size: 11px; }
 
-.deck { display: grid; grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; }
+.deck { display: grid; grid-template-columns: minmax(0, 1fr) 176px; grid-template-rows: 188px; gap: 8px; } /* cố định chiều cao: popup không co giãn theo độ dài thông báo */
 .side { display: grid; grid-template-rows: auto auto; align-content: space-between; }
 .side .power { padding: 10px 12px; gap: 8px; border-bottom: 1px solid var(--line); }
 .side .power-text strong { font-size: 12px; }
