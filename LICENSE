@@ -1,44 +1,55 @@
-VYRON — GIẤY PHÉP SỬ DỤNG PHI THƯƠNG MẠI
-VYRON — NON-COMMERCIAL USE LICENSE
+VYRON — GIẤY PHÉP XEM MÃ NGUỒN VÀ SỬ DỤNG CÁ NHÂN (KHÔNG SỬA ĐỔI, KHÔNG THƯƠNG MẠI)
+VYRON — SOURCE-VIEWABLE, PERSONAL-USE LICENSE (NO MODIFICATION, NO COMMERCIAL USE)
 
 Bản quyền (c) 2026 Võ Văn Hiền (hiennam2803). Bảo lưu mọi quyền không được cấp rõ ràng dưới đây.
 Copyright (c) 2026 Võ Văn Hiền (hiennam2803). All rights not expressly granted below are reserved.
 
 ══════════════════════════════ TIẾNG VIỆT ══════════════════════════════
 
-1. QUYỀN ĐƯỢC CẤP
-   Bạn được miễn phí sử dụng, sao chép, sửa đổi và chia sẻ VYRON (mã nguồn và bản đã biên dịch)
-   cho MỤC ĐÍCH PHI THƯƠNG MẠI: cá nhân, học tập, nghiên cứu, hoặc tổ chức phi lợi nhuận.
+Mã nguồn và toàn bộ nội dung của VYRON là tài sản của riêng tác giả. Giấy phép này chỉ cho phép
+những việc nêu ở mục 1. Mọi việc khác đều bị cấm.
 
-2. CẤM THƯƠNG MẠI HÓA
-   Bạn KHÔNG được dùng VYRON, hoặc bất kỳ sản phẩm phái sinh nào của nó, trực tiếp hay gián tiếp,
-   để tạo ra thu nhập hoặc lợi ích tài chính. Cụ thể, không được:
-   a) Dùng VYRON để dịch, lồng tiếng hoặc đọc video rồi đăng lên bất kỳ nền tảng nào (YouTube, TikTok,
-      Facebook, ...) có bật kiếm tiền, quảng cáo, tài trợ, nhận ủng hộ (donate), bán hàng liên kết,
-      hoặc thuộc kênh/trang/tài khoản nhằm mục đích kiếm tiền.
-   b) Bán, cho thuê, cấp phép lại VYRON, hoặc đóng gói VYRON vào sản phẩm hay dịch vụ có thu phí.
-   c) Dùng VYRON trong hoạt động kinh doanh, hoặc để cung cấp dịch vụ có thu phí cho khách hàng.
-   d) Đăng lại VYRON (kể cả bản đã sửa) kèm quảng cáo, thu phí hoặc bất kỳ hình thức kiếm tiền nào.
+1. NHỮNG VIỆC ĐƯỢC PHÉP
+   a) XEM và ĐỌC mã nguồn để tìm hiểu, học tập.
+   b) CÀI ĐẶT và CHẠY VYRON (nguyên bản, không sửa) trên thiết bị của chính bạn, cho MỤC ĐÍCH CÁ NHÂN
+      và PHI THƯƠNG MẠI.
+
+2. NHỮNG VIỆC BỊ CẤM
+   Nếu chưa có văn bản cho phép của tác giả, bạn KHÔNG được:
+   a) SỬA ĐỔI, dịch, chỉnh sửa, tạo bản phái sinh, hoặc dùng một phần mã nguồn trong dự án khác.
+   b) SAO CHÉP để phân phối, đăng lại, chia sẻ, tải lên nơi khác, hoặc cấp phép lại, dưới bất kỳ hình
+      thức nào, kể cả khi miễn phí và kể cả bản không sửa.
+   c) Dùng VYRON cho MỤC ĐÍCH THƯƠNG MẠI, trực tiếp hay gián tiếp tạo ra thu nhập hoặc lợi ích tài chính.
+      Cụ thể gồm:
+      - Dùng VYRON để dịch, lồng tiếng hoặc đọc video rồi đăng lên nền tảng (YouTube, TikTok, Facebook, ...)
+        có bật kiếm tiền, quảng cáo, tài trợ, nhận ủng hộ (donate), bán hàng liên kết, hoặc thuộc kênh,
+        trang, tài khoản nhằm kiếm tiền;
+      - Bán, cho thuê, hoặc đóng gói VYRON vào sản phẩm hay dịch vụ có thu phí;
+      - Dùng VYRON trong hoạt động kinh doanh, hoặc để cung cấp dịch vụ có thu phí cho khách hàng.
+   d) Gỡ bỏ hoặc sửa dòng bản quyền, hoặc tuyên bố VYRON là của bạn.
+   e) Dịch ngược, tách nhỏ, hoặc dùng mã nguồn để huấn luyện/xây dựng sản phẩm cạnh tranh.
 
 3. DÙNG CÁ NHÂN KHÔNG BỊ COI LÀ THƯƠNG MẠI
    Dùng VYRON để tự xem video, tự học mà không đăng lại nội dung ra công khai thì không bị coi là
-   thương mại hóa, kể cả khi bạn có công việc được trả lương ở nơi khác.
+   thương mại, kể cả khi bạn có công việc được trả lương ở nơi khác.
 
-4. ĐIỀU KIỆN KHI CHIA SẺ
-   Khi chia sẻ VYRON hoặc bản sửa đổi, bạn phải giữ nguyên tệp giấy phép này và dòng bản quyền,
-   đồng thời bản chia sẻ cũng phải theo đúng giấy phép này (kể cả điều cấm ở mục 2).
+4. QUYỀN CỦA NỀN TẢNG
+   Nếu mã nguồn được đăng công khai trên một nền tảng (ví dụ GitHub), các quyền xem và fork mà điều
+   khoản của chính nền tảng đó dành cho người dùng vẫn áp dụng, nhưng chỉ trong phạm vi nền tảng đó.
+   Việc đó không cho bạn thêm quyền sửa đổi, phân phối hay thương mại hóa ngoài giấy phép này.
 
 5. NỘI DUNG CỦA BÊN THỨ BA
-   VYRON chỉ là công cụ. Giấy phép này không cấp bất kỳ quyền nào đối với video, phụ đề hay nội dung
-   của người khác. Bạn tự chịu trách nhiệm về bản quyền nội dung gốc, điều khoản của YouTube và
-   của nền tảng bạn sử dụng, và nội dung bạn tạo ra bằng VYRON.
+   VYRON chỉ là công cụ. Giấy phép này không cấp quyền nào đối với video, phụ đề hay nội dung của
+   người khác. Bạn tự chịu trách nhiệm về bản quyền nội dung gốc, điều khoản của YouTube và của nền
+   tảng bạn sử dụng, và nội dung bạn tạo ra bằng VYRON.
 
-6. XIN PHÉP SỬ DỤNG THƯƠNG MẠI
-   Nếu muốn dùng cho mục đích thương mại, hãy liên hệ chủ sở hữu để được cấp giấy phép riêng bằng
-   văn bản: vhdt283@gmail.com.
+6. XIN PHÉP
+   Muốn sửa đổi, phân phối hoặc dùng thương mại, hãy liên hệ tác giả để được cấp phép riêng bằng văn
+   bản: vhdt283@gmail.com.
 
 7. CHẤM DỨT
-   Nếu vi phạm giấy phép này, quyền của bạn chấm dứt ngay lập tức và tự động.
+   Nếu vi phạm giấy phép này, quyền của bạn chấm dứt ngay lập tức và tự động. Bạn phải xóa mọi bản
+   sao đang giữ.
 
 8. KHÔNG BẢO ĐẢM
    VYRON được cung cấp "NGUYÊN TRẠNG", không có bảo đảm nào dưới bất kỳ hình thức nào. Trong phạm vi
@@ -49,34 +60,43 @@ Copyright (c) 2026 Võ Văn Hiền (hiennam2803). All rights not expressly grant
 
 ══════════════════════════════ ENGLISH ══════════════════════════════
 
-1. GRANT. You may use, copy, modify and share VYRON (source and compiled form), free of charge,
-   for NON-COMMERCIAL purposes only: personal, educational, research, or non-profit use.
+The source code and all contents of VYRON are the sole property of the author. This license permits
+only what Section 1 lists. Everything else is prohibited.
 
-2. NO COMMERCIALIZATION. You may NOT use VYRON, or any derivative of it, directly or indirectly,
-   to generate income or financial benefit. In particular, you may not:
-   (a) use VYRON to translate, dub or narrate videos and publish them on any platform (YouTube,
-       TikTok, Facebook, etc.) with monetization, ads, sponsorships, donations or affiliate sales,
-       or on any channel/page/account operated to earn money;
-   (b) sell, rent, sublicense, or bundle VYRON into a paid product or service;
-   (c) use VYRON in a business, or to provide paid services to customers;
-   (d) redistribute VYRON (modified or not) with ads, fees or any other monetization.
+1. PERMITTED. (a) View and read the source code to learn from it. (b) Install and run VYRON, unmodified,
+   on your own devices for PERSONAL, NON-COMMERCIAL use.
 
-3. PERSONAL VIEWING IS NOT COMMERCIAL. Using VYRON to watch or study videos for yourself, without
-   publishing the resulting content, is not commercialization, even if you earn a salary elsewhere.
+2. PROHIBITED, without the author's prior written permission. You may NOT:
+   (a) modify, translate, adapt, create derivative works of VYRON, or reuse any part of its code in
+       another project;
+   (b) copy for distribution, republish, share, upload elsewhere, or sublicense VYRON in any form,
+       free of charge or not, modified or not;
+   (c) use VYRON for COMMERCIAL purposes, directly or indirectly generating income or financial benefit,
+       including: translating, dubbing or narrating videos and publishing them on any platform (YouTube,
+       TikTok, Facebook, etc.) with monetization, ads, sponsorships, donations or affiliate sales, or on
+       any channel/page/account operated to earn money; selling, renting or bundling VYRON into a paid
+       product or service; or using VYRON in a business or to provide paid services to customers;
+   (d) remove or alter copyright notices, or claim VYRON as your own;
+   (e) reverse engineer VYRON, or use its code to train or build a competing product.
 
-4. SHARING. When you share VYRON or a modified version, you must keep this license file and the
-   copyright notice, and the shared copy must be under this same license (including Section 2).
+3. PERSONAL USE IS NOT COMMERCIAL. Using VYRON to watch or study videos for yourself, without publishing
+   the resulting content, is not commercial use, even if you earn a salary elsewhere.
+
+4. PLATFORM RIGHTS. If the source is publicly hosted on a platform (e.g. GitHub), the viewing and forking
+   rights that the platform's own terms give its users still apply, but only within that platform.
+   They grant no additional right to modify, distribute or commercialize outside this license.
 
 5. THIRD-PARTY CONTENT. VYRON is only a tool. This license grants no rights in anyone else's videos,
    captions or content. You are solely responsible for the copyright of source content, the terms of
    YouTube and any other platform you use, and the content you create with VYRON.
 
-6. COMMERCIAL LICENSE. For commercial use, contact the owner for a separate written license:
-   vhdt283@gmail.com.
+6. PERMISSION. To modify, distribute or use commercially, contact the author for a separate written
+   license: vhdt283@gmail.com.
 
-7. TERMINATION. If you breach this license, your rights end immediately and automatically.
+7. TERMINATION. If you breach this license, your rights end immediately and automatically, and you must
+   delete all copies you hold.
 
-8. NO WARRANTY. VYRON is provided "AS IS", without warranty of any kind. To the extent permitted by
-   law, the author is not liable for any damages arising from its use.
+8. NO WARRANTY. VYRON is provided "AS IS", without warranty of any kind. To the extent permitted by law,
+   the author is not liable for any damages arising from its use.
 
 9. LANGUAGE. If the Vietnamese and English versions differ, the Vietnamese version prevails.
